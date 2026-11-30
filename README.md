@@ -6,6 +6,10 @@ Seekhein gives students a browser-based Python workspace where they can read lab
 
 Built as a hackathon project, Seekhein focuses on a practical classroom problem: helping students make progress while giving teachers enough context to support an entire class.
 
+## Demo User
+email: demo@email.com
+password: demouser
+
 ## The problem
 
 Programming classes often spread assignments, editors, execution tools, help channels, and submissions across different systems. Students switch between tools and can remain stuck on an error without useful feedback. Teachers spend time collecting files, running submissions, and trying to understand where students need help.
