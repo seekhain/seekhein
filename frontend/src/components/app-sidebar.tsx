@@ -1,3 +1,4 @@
+import { BrandIcon } from "@/components/brand-icon";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
@@ -42,12 +43,7 @@ export function AppSidebar() {
           onClick={() => setOpenMobile(false)}
           className="flex items-center gap-3 rounded-lg"
         >
-          <span
-            className="flex size-9 items-center justify-center rounded-lg border border-border bg-card font-mono text-base text-primary"
-            aria-hidden="true"
-          >
-            s_
-          </span>
+          <BrandIcon />
           <span>
             <span className="block text-xl font-semibold leading-6">
               Seekhein<span className="text-primary">.</span>
