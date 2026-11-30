@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { LoaderPreviewPage } from '@/pages/loader-preview'
 import { NotificationProvider } from "@/components/notification-provider"
 import { Notice } from "@/components/ui/notice"
 import { StudentReportPage, SubmittedCodePage, LabReportPage } from "@/pages/reports-page"
@@ -88,6 +89,7 @@ export default function App() {
     <AuthProvider>
       <NotificationProvider>
       <Routes>
+        <Route path="/loader-preview" element={<LoaderPreviewPage />} />
         <Route path="/login" element={<LoginRoute />} />
 
         <Route element={<RequireAccount />}>
