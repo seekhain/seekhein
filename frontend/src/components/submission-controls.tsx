@@ -12,9 +12,9 @@ import type { RunResult } from '@/lib/types'
 type Props = {
   submission: ReturnType<typeof useSubmissions>; code: string; editorReady: boolean; runBusy: boolean;
   getCode: () => string; flush: () => Promise<void>; onResult: (result: RunResult, code: string, attemptId?: string | null) => void;
-  offerSubmitAnyway?: boolean; open: boolean; onOpenChange: (open: boolean) => void;
+  open: boolean; onOpenChange: (open: boolean) => void;
 }
-export function SubmissionControls({ submission: s, code, editorReady, runBusy, getCode, flush, onResult, open, onOpenChange, offerSubmitAnyway }: Props) {
+export function SubmissionControls({ submission: s, code, editorReady, runBusy, getCode, flush, onResult, open, onOpenChange }: Props) {
   const accepted = s.status?.accepted_submission
   const [comparison, setComparison] = useState<{ code: string; digest: string; changed: boolean | null } | null>(null)
   useEffect(() => {
@@ -40,7 +40,6 @@ export function SubmissionControls({ submission: s, code, editorReady, runBusy, 
         {needsAttention && <span className="sr-only">Needs attention</span>}
       </PopoverTrigger>
     </ButtonGroup>
-    {offerSubmitAnyway && <Button size="sm" variant="outline" disabled={disabled} onClick={() => onOpenChange(true)}>Submit anyway…</Button>}
     <PopoverContent align="end" sideOffset={8} className="max-h-[min(32rem,var(--available-height))] w-[min(23rem,calc(100vw-2rem))] gap-4 overflow-y-auto rounded-xl" aria-label="Submission details">
       <PopoverHeader><PopoverTitle>Submission details</PopoverTitle><PopoverDescription>Saved submissions and your remaining allowance.</PopoverDescription></PopoverHeader>
       {s.loading ? <p role="status" className="flex items-center gap-2"><Spinner />Loading saved submission status…</p> : s.status &&

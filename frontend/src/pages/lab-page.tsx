@@ -210,7 +210,7 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
           <Button size="sm" variant="outline" className="rounded-md" onClick={runCode} disabled={running || submission.busy || !editorReady}>
             {running ? <Spinner /> : <WorkspaceIcon name="play" />}{running ? "Running…" : "Run code"}
           </Button>
-          {student && <SubmissionControls offerSubmitAnyway={!!result && !(result.status === 'ok' && result.total > 0 && result.passed === result.total)} submission={submission} code={code} editorReady={editorReady} runBusy={running}
+          {student && <SubmissionControls submission={submission} code={code} editorReady={editorReady} runBusy={running}
             getCode={() => guard.current!.getAcceptedCode()} flush={() => telemetry.current?.flush() ?? Promise.resolve()} onResult={showFinalResult}
             open={submissionDetailsOpen} onOpenChange={setSubmissionDetailsOpen} />}
         </div>
@@ -246,7 +246,7 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
   );
 
   const workspace = (
-    <section className="flex min-h-full flex-col gap-1 p-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
+    <section className="flex min-h-full flex-col gap-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
       {!student && <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3"><div><p className="font-medium">Teacher preview</p><p className="text-xs text-muted-foreground">Test the lab without submitting a student attempt. Changes here do not edit the published starter code.</p></div><Link className="text-sm font-medium underline" to={labPath}>Back to lab management</Link></header>}
       {telemetryWarning && <Notice tone="warning" title="Activity sync needs attention" className="shrink-0">{telemetryWarning}</Notice>}
       {storageError && <Notice tone="error" title="Draft is not saved on this device" className="shrink-0">{storageError}</Notice>}
@@ -259,7 +259,7 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
       />
     </section>
   );
-  return <div className="flex min-h-full flex-col lg:h-full lg:min-h-0">
+  return <div className="flex min-h-full flex-col p-1 lg:h-full lg:min-h-0">
     {student && !assistantOpen && <Button size="sm" className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 rounded-full border border-primary/20 px-4 shadow-md" aria-expanded={false} onClick={() => { setAssistantStarted(true); setAssistantOpen(true) }}>Ask assistant</Button>}
     <ResizableSplit className="flex-1 lg:min-h-0" desktopOnly defaultSize={70} minFirst={560} minSecond={300} label="Resize workspace and assistant" storageKey="lab-assistant-width" secondOpen={student && assistantOpen} secondOnMobile={student && assistantOpen}
       first={workspace} second={student && assistantStarted ? <LabAssistant userId={userId} labId={id} getCode={() => guard.current!.getAcceptedCode()} attemptId={attemptId} editorReady={editorReady && !running && !submission.busy}
