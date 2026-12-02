@@ -225,3 +225,15 @@ textarea::placeholder { color: var(--muted-foreground); }
 .feedback[data-tone="info"] .feedback-icon { background: var(--accent); color: var(--accent-foreground); }
 .feedback[data-tone="warning"] { border-color: color-mix(in srgb, var(--warning) 35%, var(--border)); }
 .feedback[data-tone="error"] { border-color: color-mix(in srgb, var(--destructive) 35%, var(--border)); }
+
+/* Chat surfaces inherit the theme instead of the global form-field fill. */
+.chat-composer textarea { background: transparent; }
+.chat-markdown { font-size: 14px; line-height: 1.6; }
+.chat-markdown > * + * { margin-top: 0.75rem; }
+.chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { font-size: 1rem; }
+.chat-markdown pre { padding: 12px; font-size: 13px; line-height: 1.6; white-space: pre; overflow-wrap: normal; }
+.chat-markdown pre code { padding: 0; background: transparent; }
+.chat-markdown li + li { margin-top: 4px; }
+
+/* Form fields keep their normal border when focused. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }

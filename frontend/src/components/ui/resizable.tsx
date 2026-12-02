@@ -85,7 +85,7 @@ export function ResizableSplit({
       }}>
       <span aria-hidden="true" className={cn('rounded-full bg-muted-foreground/60 transition-colors group-hover:bg-primary/50 group-focus-visible:bg-primary/50', horizontal ? 'h-6 w-0.5' : 'h-0.5 w-6')} />
     </div>
-    <div id={`${id}-second`} className={cn("min-h-0 min-w-0 overflow-hidden", !secondOpen && "hidden", secondOnMobile && !desktop && "h-[80dvh] flex-1")}>{second}</div>
+    <div id={`${id}-second`} className={cn("min-h-0 min-w-0 overflow-hidden", !secondOpen && "hidden", secondOnMobile && !desktop && "h-[80dvh] shrink-0")}>{second}</div>
     {dragging && <div className={cn('pointer-events-none absolute inset-0 z-20 select-none', horizontal ? 'cursor-col-resize' : 'cursor-row-resize')} />}
   </div>
 }

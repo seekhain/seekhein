@@ -1,12 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import Markdown from 'react-markdown'
 import { api, ApiError } from '@/lib/api'
 import { deletedConversation, unresolvedQuestions, isUuid, chatHistory, chatPrefix, chatReply, conversation, conversationPage, pendingQuestions, saveQuestion, validateChat, type ChatTurn, type Conversation, type PendingChat, type ChatReply } from '@/lib/chat'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { ArrowUpIcon, Cancel01Icon, PlusSignIcon, MoreHorizontalCircle01Icon, ArrowDown01Icon } from '@hugeicons/core-free-icons'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { LoadingStatus } from '@/components/loading-state'
 
 type Props = { userId: string; labId: string; getCode: () => string; attemptId: string | null; contextLabel: string; editorReady: boolean; onClose: () => void }
 const messageOf = (error: unknown) => error instanceof Error ? error.message : 'Assistant request failed.'
+
+function AssistantMessage({ children }: { children: string }) {
+  return <div className="lab-markdown chat-markdown min-w-0"><Markdown>{children}</Markdown></div>
+}
+
 
 export function LabAssistant(props: Props) {
   const { userId, labId } = props
@@ -45,7 +54,6 @@ export function LabAssistant(props: Props) {
     finally { if (controller.current === request) { lock.current = false; if (!request.signal.aborted) setBusy(false) } }
   }, [labId, userId, selectionKey, choose])
   // Synchronize server-owned conversations when this lab panel mounts.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); return () => controller.current?.abort() }, [load])
   async function create() {
     if (lock.current || !loaded) return
@@ -67,19 +75,30 @@ export function LabAssistant(props: Props) {
     setItems(old => old.filter(c => c.conversation_id !== id)); choose('')
     if (reset) await create()
   }
+  const header = (actions?: ReactNode) => <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="mr-auto min-w-0" aria-label="Choose conversation" />}><span className="truncate">Lab assistant</span><HugeiconsIcon icon={ArrowDown01Icon} /></DropdownMenuTrigger>
+      <DropdownMenuContent className="w-64">
+        <p className="px-3 py-2 text-xs text-muted-foreground">Conversations</p>
+        {items.map((c, i) => <DropdownMenuItem key={c.conversation_id} disabled={busy} onClick={() => choose(c.conversation_id)} aria-current={selected === c.conversation_id ? 'true' : undefined} className={selected === c.conversation_id ? 'bg-muted' : ''}>{new Date(c.created_at).toLocaleString()} · {i + 1}</DropdownMenuItem>)}
+        {!items.length && <p className="px-3 py-2 text-sm text-muted-foreground">No conversations yet</p>}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={busy} onClick={() => void load()}>Refresh conversations</DropdownMenuItem>
+        {next !== null && <DropdownMenuItem disabled={busy} onClick={() => void load(next)}>More conversations</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <Button size="icon-sm" variant="ghost" aria-label="New chat" title="New chat" disabled={busy || !loaded} onClick={() => void create()}><HugeiconsIcon icon={PlusSignIcon} /></Button>
+    {actions}
+    <Button size="icon-sm" variant="ghost" aria-label="Close assistant" title="Close assistant" onClick={props.onClose}><HugeiconsIcon icon={Cancel01Icon} /></Button>
+  </header>
   return <section aria-label="Lab assistant" className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card">
-    <header className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b px-3 py-2"><h2 className="font-medium">Lab assistant</h2><Button size="sm" variant="ghost" onClick={props.onClose}>Close assistant</Button></header>
-    <div className="shrink-0 space-y-2 border-b p-3">
-      <div className="flex gap-2"><select aria-label="Conversation" value={selected} disabled={busy} onChange={e => choose(e.target.value)} className="min-w-0 flex-1 rounded-md border px-2 py-1 text-sm"><option value="">Choose a conversation</option>{selected && !items.some(c => c.conversation_id === selected) && <option value={selected}>Restored conversation</option>}{items.map((c, i) => <option key={c.conversation_id} value={c.conversation_id}>{new Date(c.created_at).toLocaleString()} · {i + 1}</option>)}</select><Button size="sm" variant="outline" disabled={busy || !loaded} onClick={() => void create()}>New chat</Button></div>
-      <div className="flex gap-2"><Button size="xs" variant="ghost" disabled={busy} onClick={() => void load()}>Refresh conversations</Button>{next !== null && <Button size="xs" variant="ghost" disabled={busy} onClick={() => void load(next)}>More conversations</Button>}</div>
-      {busy && <LoadingStatus>Loading conversations…</LoadingStatus>}
-      {error && <Notice tone="warning" title="Conversation needs attention">{error}</Notice>}
-    </div>
-    {selected ? <ChatThread key={selected} {...props} conversationId={selected} lifecycle={items.find(c => c.conversation_id === selected)?.lifecycle ?? 'deleting'} onDeleted={removed} onNew={() => void create()} /> : <div className="p-5 text-sm text-muted-foreground">{loaded ? 'Start a new chat to ask about this lab. Your conversations are saved for your next visit.' : 'Load your conversations to continue.'}</div>}
+    {selected ? <ChatThread key={selected} {...props} renderHeader={header} conversationId={selected} lifecycle={items.find(c => c.conversation_id === selected)?.lifecycle ?? 'deleting'} onDeleted={removed} onNew={() => void create()} /> : <>{header()}<div className="p-5 text-sm text-muted-foreground">{loaded ? 'Start a new chat to ask about this lab.' : 'Load your conversations to continue.'}</div></>}
+    {busy && <div className="px-3 py-2"><LoadingStatus>Loading conversations…</LoadingStatus></div>}
+    {error && <div className="p-3"><Notice tone="warning" title="Conversation needs attention">{error}</Notice></div>}
   </section>
 }
 
-function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, editorReady, lifecycle, onDeleted, onNew }: Props & { conversationId: string; lifecycle: Conversation['lifecycle']; onDeleted: (id: string, reset: boolean) => Promise<void>; onNew: () => void }) {
+function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, editorReady, lifecycle, onDeleted, onNew, renderHeader }: Props & { renderHeader: (actions: ReactNode) => ReactNode; conversationId: string; lifecycle: Conversation['lifecycle']; onDeleted: (id: string, reset: boolean) => Promise<void>; onNew: () => void }) {
   const [policy, setPolicy] = useState<{ protocol_version: 1 | 2; can_send: boolean; blocking_turn_id: string | null } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [confirm, setConfirm] = useState<'delete' | 'reset' | null>(null)
@@ -101,6 +120,17 @@ function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, 
   const controller = useRef<AbortController | null>(null)
   const historyController = useRef<AbortController | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const input = composer.current
+    if (!input) return
+    const resize = () => { input.style.height = '0px'; input.style.height = `${Math.min(input.scrollHeight, 160)}px` }
+    resize()
+    const observer = new ResizeObserver(resize)
+    // Observe the container so panel resizing also reflows the composer.
+    if (input.parentElement) observer.observe(input.parentElement)
+    return () => observer.disconnect()
+  }, [question])
   const readPending = useCallback(() => {
     try { setPending(pendingQuestions(userId, conversationId, localStorage)); setStorageError('') }
     catch (e) { setStorageError(`${messageOf(e)} New questions are paused until recovery storage is available.`) }
@@ -225,31 +255,43 @@ function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, 
     } finally { sending.current = false; if (active.current) setBusy(false) }
   }
   return <>
+    {renderHeader(<DropdownMenu>
+      <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label="Chat actions" title="Chat actions" />}><HugeiconsIcon icon={MoreHorizontalCircle01Icon} /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuItem disabled={loading} onClick={() => { setError(''); readPending(); void history(0, true) }}>Refresh messages</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <p className="px-3 py-2 text-xs leading-relaxed text-muted-foreground">{contextLabel} Current editor code is included when you send.</p>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={isDeleting || busy || !historyReady || !!policy?.blocking_turn_id} onClick={() => setConfirm('reset')}>Reset chat</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" disabled={isDeleting || busy || !historyReady || !!policy?.blocking_turn_id} onClick={() => setConfirm('delete')}>Delete chat</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>)}
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3" aria-label="Conversation messages" tabIndex={0}>
-      <Button size="xs" variant="ghost" disabled={loading} onClick={() => { setError(''); readPending(); void history(0, true) }}>Refresh messages</Button>
       {legacy && <Notice tone="info" title="Read-only conversation" actions={<Button size="sm" variant="outline" onClick={onNew}>Start new chat</Button>}>This conversation uses the previous assistant version. Its messages remain available.</Notice>}
       {policy?.blocking_turn_id && !legacy && !isDeleting && <Notice tone="warning" title="Previous answer needs recovery" actions={<Button size="sm" variant="outline" disabled={busy || wait > 0} onClick={() => void send(null, policy.blocking_turn_id!)}>{wait ? `Retry in ${wait}s` : 'Recover previous answer'}</Button>}>Recover the saved turn before sending another question or deleting this chat. Your current editor will not replace its saved code.</Notice>}
-      {isDeleting ? <Notice tone="warning" title="Deletion unfinished" actions={<Button size="sm" variant="outline" disabled={busy || wait > 0 || !!policy?.blocking_turn_id} onClick={() => void cleanup(resetRequested)}>{wait ? `Retry in ${wait}s` : 'Retry delete'}</Button>}>Messaging is paused until cleanup succeeds.{resetRequested && ' A new chat will be created after deletion.'}</Notice> : <div className="flex gap-2"><Button size="xs" variant="ghost" disabled={busy || !historyReady || !!policy?.blocking_turn_id} onClick={() => setConfirm('delete')}>Delete chat</Button><Button size="xs" variant="ghost" disabled={busy || !historyReady || !!policy?.blocking_turn_id} onClick={() => setConfirm('reset')}>Reset chat</Button></div>}
+      {isDeleting ? <Notice tone="warning" title="Deletion unfinished" actions={<Button size="sm" variant="outline" disabled={busy || wait > 0 || !!policy?.blocking_turn_id} onClick={() => void cleanup(resetRequested)}>{wait ? `Retry in ${wait}s` : 'Retry delete'}</Button>}>Messaging is paused until cleanup succeeds.{resetRequested && ' A new chat will be created after deletion.'}</Notice> : null}
       {confirm && <Notice tone="warning" title={confirm === 'reset' ? 'Reset this conversation?' : 'Delete this conversation?'} actions={<><Button size="sm" variant="destructive" onClick={() => void cleanup(confirm === 'reset')}>Confirm {confirm}</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button></>}>This removes chat messages and the AI session. Lab runs and submissions remain saved.</Notice>}
       {loading && <LoadingStatus>Loading messages…</LoadingStatus>}
       {!turns.length && historyReady && <p className="text-sm text-muted-foreground">Ask about a confusing result or your next step. The assistant can make mistakes; check its suggestions against your code.</p>}
       {turns.map(turn => <article key={turn.turn_id} className="space-y-3" aria-label={`Turn ${turn.sequence}`}>
-        {turn.messages.map(message => <div key={message.id} className={message.role === 'user' ? 'rounded-lg bg-muted p-3' : 'px-1 py-2'}><p className="mb-1 text-xs font-medium text-muted-foreground">{message.role === 'user' ? 'You' : 'Assistant'}</p><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{message.content}</p>{message.sources.length > 0 && <details className="mt-2 text-xs text-muted-foreground"><summary>Learning references</summary><pre className="mt-2 whitespace-pre-wrap break-words">{JSON.stringify(message.sources, null, 2)}</pre></details>}</div>)}
+        {turn.messages.map(message => <div key={message.id} aria-label={message.role === 'user' ? 'Your message' : 'Assistant message'} className={message.role === 'user' ? 'ml-6 rounded-2xl rounded-br-sm bg-primary/10 px-3 py-2.5' : 'mr-3 rounded-2xl rounded-bl-sm bg-muted/60 px-3 py-2.5'}>{message.role === 'assistant' ? <AssistantMessage>{message.content}</AssistantMessage> : <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{message.content}</p>}{message.sources.length > 0 && <details className="mt-2 text-xs text-muted-foreground"><summary>Learning references</summary><pre className="mt-2 whitespace-pre-wrap break-words">{JSON.stringify(message.sources, null, 2)}</pre></details>}</div>)}
         {turn.status !== 'completed' && <p className="text-xs text-muted-foreground">{turn.status === 'recovery_required' ? 'This answer needs recovery using its saved server snapshot.' : turn.status === 'processing' ? 'Reply processing. Refresh messages to check progress.' : `Reply incomplete${turn.error_code ? ` (${turn.error_code})` : ''}. Recover the saved question if available.`}</p>}
       </article>)}
       {next !== null && <Button size="sm" variant="outline" disabled={loading} onClick={() => void history(next)}>Load more messages</Button>}
-      {reply && <div role="status" className="space-y-2 rounded-lg border p-3"><p className="text-xs text-muted-foreground">Saved reply — refresh messages to view it in conversation order.</p><p className="whitespace-pre-wrap break-words text-sm">{reply.answer}</p></div>}
+      {reply && <div role="status" className="space-y-2 rounded-lg border p-3"><p className="text-xs text-muted-foreground">Saved reply — refresh messages to view it in conversation order.</p><AssistantMessage>{reply.answer}</AssistantMessage></div>}
       {busy && <LoadingStatus>Thinking about your question…</LoadingStatus>}
       {error && <Notice tone="warning" title="Assistant needs attention">{error}</Notice>}
       {storageError && <Notice tone="error" title="Recovery storage unavailable" actions={<Button size="sm" variant="outline" onClick={readPending}>Check storage</Button>}>{storageError}</Notice>}
       {pending.map(p => <div key={p.key} className="space-y-2 rounded-lg border p-3"><p className="text-xs font-medium">Pending question</p><p className="whitespace-pre-wrap break-words text-sm">{p.input.message}</p><Button size="sm" variant="outline" disabled={busy || wait > 0 || isDeleting || !!legacy || turns.some(t => t.idempotency_key === p.key && t.status === 'failed' && turns.some(newer => newer.sequence > t.sequence)) || (!!policy?.blocking_turn_id && !turns.some(t => t.turn_id === policy.blocking_turn_id && t.idempotency_key === p.key))} onClick={() => void send(p)}>{wait ? `Retry in ${wait}s` : 'Recover question'}</Button>{turns.some(t => t.idempotency_key === p.key && t.status === 'failed') && <><p className="text-xs text-muted-foreground">This turn failed definitively. You may ask a new question; a newer turn can prevent retrying this one.</p><Button size="sm" variant="ghost" disabled={busy || isDeleting || !!legacy || !policy?.can_send} onClick={() => setQuestion(p.input.message)}>Use as new question</Button></>}<p className="text-xs text-muted-foreground">Recovery uses the original question and code. A new question captures the current editor when sent.</p></div>)}
       <div ref={end} />
     </div>
-    <form className="shrink-0 space-y-2 border-t p-3" onSubmit={e => { e.preventDefault(); ask() }}>
-      <p className="text-xs text-muted-foreground">{contextLabel} Current editor code is included when you send.</p>
-      <label className="sr-only" htmlFor={`question-${conversationId}`}>Question for assistant</label>
-      <textarea id={`question-${conversationId}`} value={question} onChange={e => setQuestion(e.target.value)} rows={3} placeholder="What would you like help understanding?" className="block max-h-40 min-h-20 w-full resize-y rounded-lg border p-2 text-sm" />
-      <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{wait ? `Please wait ${wait}s before sending.` : !policy?.can_send ? 'Sending is currently unavailable.' : 'Only you can view this conversation.'}</span><Button size="sm" type="submit" disabled={busy || wait > 0 || !!unresolved.length || !!storageError || !historyReady || !editorReady || !policy?.can_send || !!policy?.blocking_turn_id || isDeleting || !!legacy || !question.trim()}>Send question</Button></div>
+    <form className="chat-composer shrink-0 p-3 pt-2" onSubmit={e => { e.preventDefault(); ask() }}>
+      <div className="flex items-end gap-2 rounded-3xl border bg-muted/40 p-2">
+        <label className="sr-only" htmlFor={`question-${conversationId}`}>Question for assistant</label>
+        <textarea ref={composer} id={`question-${conversationId}`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (question.trim()) ask() } }} rows={1} placeholder="Ask about your code…" className="block min-h-8 max-h-40 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-5 outline-none" />
+        <Button size="icon-sm" className="rounded-full" type="submit" aria-label="Send question" title="Send question (Enter)" disabled={busy || wait > 0 || !!unresolved.length || !!storageError || !historyReady || !editorReady || !policy?.can_send || !!policy?.blocking_turn_id || isDeleting || !!legacy || !question.trim()}><HugeiconsIcon icon={ArrowUpIcon} /></Button>
+      </div>
+      {wait > 0 && <p role="status" className="mt-2 text-xs text-muted-foreground">Please wait {wait}s before sending.</p>}
     </form>
   </>
 }
