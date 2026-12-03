@@ -1,3 +1,4 @@
+import { ThemePreviewSwitcher } from '@/components/dev/ThemePreviewSwitcher'
 import { ControlTooltip } from '@/components/control-tooltip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { setThemeSettings, useThemeSettings, type Mode } from '@/lib/theme'
@@ -27,6 +28,7 @@ export function AppSidebar() {
   const { pathname } = useLocation();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const name = profile?.full_name || profile?.email || "Account";
   const initials = (profile?.full_name || profile?.email || "S")
     .split(/[\s@]+/)
@@ -50,10 +52,10 @@ export function AppSidebar() {
           </Button></ControlTooltip>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <Link to="/courses" onClick={() => setOpenMobile(false)} aria-label="Seekhein home" className="flex h-10 min-w-0 items-center gap-2 rounded-lg">
+            <div className="flex h-10 min-w-0 items-center gap-2">
               <span className="flex size-10 shrink-0 items-center justify-center"><BrandIcon className="size-8" /></span>
               <span className="text-xl font-semibold leading-6">Seekhein<span className="text-primary">.</span></span>
-            </Link>
+            </div>
             <ControlTooltip side="right" label="Collapse sidebar (Ctrl/Cmd+B)"><SidebarTrigger className="size-10 [&_svg]:size-5" aria-label="Collapse sidebar" /></ControlTooltip>
           </div>
         )}
@@ -69,12 +71,11 @@ export function AppSidebar() {
                 ? pathname !== "/courses/new"
                 : pathname === item.to;
             return (
-              <ControlTooltip key={item.to} side="right" label={item.label}><Link
+              <ControlTooltip disabled={state !== 'collapsed' || isMobile} key={item.to} side="right" label={item.label}><Link
                 aria-label={item.label}
                 to={item.to}
                 onClick={() => setOpenMobile(false)}
                 aria-current={active ? "page" : undefined}
-                title={item.label}
                 className={`relative group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 flex h-10 items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${active ? "border-transparent text-sidebar-accent-foreground hover:bg-muted" : "border-transparent text-sidebar-foreground hover:bg-muted"}`}
               >
                 {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
@@ -86,12 +87,14 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter className="gap-2 border-t px-3 py-3 group-data-[collapsible=icon]:px-1">
-        <DropdownMenu>
-          <ControlTooltip side="right" label={`${name} · ${profile?.role === 'teacher' ? 'Teacher' : 'Student'} account`}>
+        {/* TEMPORARY: remove after choosing a theme */}
+        {import.meta.env.DEV && <ThemePreviewSwitcher />}
+        <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
+          <ControlTooltip disabled={state !== 'collapsed' || isMobile} side="right" label={`${name} · ${profile?.role === 'teacher' ? 'Teacher' : 'Student'} account`}>
             <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 w-full justify-start gap-2 rounded-lg px-0" aria-label="Account menu" />}>
               <span className="flex size-10 shrink-0 items-center justify-center"><span className="flex size-9 items-center justify-center rounded-full border bg-card text-xs font-medium" aria-hidden="true">{initials}</span></span>
               <span className="min-w-0 flex-1 text-left group-data-[collapsible=icon]:hidden"><span className="block truncate text-sm">{name}</span><span className="block text-xs font-normal text-muted-foreground">{profile?.role === 'teacher' ? 'Teacher Account' : 'Student Account'}</span></span>
-              <WorkspaceIcon name="arrow" className="mr-1 size-5 rotate-90 group-data-[collapsible=icon]:hidden" />
+              <WorkspaceIcon name="arrow" className={`mr-1 size-5 transition-transform duration-200 ease-out motion-reduce:transition-none group-data-[collapsible=icon]:hidden ${accountMenuOpen ? "-rotate-90" : "rotate-90"}`} />
             </DropdownMenuTrigger>
           </ControlTooltip>
           <DropdownMenuContent side="right" align="end" className="w-56">

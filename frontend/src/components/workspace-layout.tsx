@@ -8,6 +8,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 
 export function WorkspaceLayout() {
   const courseLab = useMatch('/courses/:courseId/labs/:id')
+  const labReport = useMatch('/labs/:id/report')
   const standaloneLab = useMatch('/labs/:id')
   const { pathname } = useLocation()
   const isLab = Boolean(courseLab || standaloneLab)
@@ -24,7 +25,7 @@ export function WorkspaceLayout() {
       <header className="flex h-(--header-height) shrink-0 items-center gap-3 border-b bg-card px-4">
         <SidebarTrigger className="lg:hidden" />
         <span className="h-5 w-px bg-border lg:hidden" aria-hidden="true" />
-        {isLab ? <LabBreadcrumb key={pathname} courseId={courseLab?.params.courseId} labId={courseLab?.params.id ?? standaloneLab?.params.id ?? ''} /> : <span className="text-sm font-medium">{context}</span>}
+        {labReport ? <LabBreadcrumb key={pathname} labId={labReport.params.id ?? ''} report /> : isLab ? <LabBreadcrumb key={pathname} courseId={courseLab?.params.courseId} labId={courseLab?.params.id ?? standaloneLab?.params.id ?? ''} /> : <span className="text-sm font-medium">{context}</span>}
         <div ref={setToolbar} className="ml-auto flex shrink-0 items-center gap-1" />
         <div className="shrink-0"><ThemeToggle /></div>
       </header>

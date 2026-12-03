@@ -1,10 +1,9 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { StairAnimation } from '@/components/stair-animation'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Spinner } from '@/components/ui/spinner'
 
 export function LoadingStatus({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div role="status" className={`flex items-center gap-2 text-sm text-muted-foreground ${className}`}><Spinner /><span>{children}</span></div>
+  return <div role="status" className={`flex items-center gap-2 text-sm text-muted-foreground ${className}`}><StairLoader size={40} /><span>{children}</span></div>
 }
 
 export function ContentSkeleton({ label = 'Loading…', cards = false }: { label?: string; cards?: boolean }) {
@@ -25,7 +24,7 @@ export function LabSkeleton() {
     <span role="status" className="sr-only">Loading lab…</span>
     <div aria-hidden="true" className="grid min-h-full lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
       <div className="flex min-h-64 min-w-0 flex-col border-b bg-background lg:min-h-0 lg:border-r lg:border-b-0">
-        <div className="flex h-(--header-height) shrink-0 items-center border-b px-4"><Skeleton className="h-4 w-40" /></div>
+        <div className="flex h-(--header-height) shrink-0 items-center gap-2 border-b px-4"><StairLoader size={32} /><span className="text-sm text-muted-foreground">Loading lab…</span></div>
         <div className="space-y-5 overflow-hidden p-5">
           {Array.from({ length: 7 }, (_, line) => <Skeleton key={line} className={`h-3 ${line % 3 === 0 ? 'w-1/2' : 'w-5/6'}`} />)}
         </div>
@@ -36,7 +35,7 @@ export function LabSkeleton() {
           <div className="min-h-0 flex-1 space-y-4 overflow-hidden p-5">
             {Array.from({ length: 8 }, (_, line) => <Skeleton key={line} className={`h-3 ${line % 3 === 0 ? 'w-1/3' : 'w-2/3'}`} />)}
           </div>
-          <div className="flex h-8 shrink-0 items-center justify-between border-t px-4"><Skeleton className="h-3 w-12" /><Skeleton className="h-3 w-32" /></div>
+          <div className="flex h-6 shrink-0 items-center justify-between border-t px-2"><Skeleton className="h-3 w-12" /><Skeleton className="h-3 w-32" /></div>
         </div>
         <div className="min-h-0 overflow-hidden border-t bg-console-bg">
           <div className="flex h-(--header-height) items-center gap-4 border-b px-4"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-12" /></div>
@@ -53,10 +52,22 @@ function subscribeReducedMotion(listener: () => void) {
   query.addEventListener('change', listener)
   return () => query.removeEventListener('change', listener)
 }
-export function AccountLoading() {
+function StairLoader({ size }: { size: number }) {
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(reducedMotionQuery).matches, () => true)
+  const container = useRef<HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const element = container.current
+    if (!element) return
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return <span ref={container} aria-hidden="true" className="inline-flex shrink-0"><StairAnimation size={size} running={visible && !reducedMotion} playbackRate={1.2} /></span>
+}
+export function AccountLoading() {
   return <div role="status" className="flex min-h-svh flex-col items-center justify-center gap-4 p-6">
-    <StairAnimation size={96} running={!reducedMotion} playbackRate={1.2} />
+    <StairLoader size={96} />
     <span className="text-sm text-muted-foreground">Loading account…</span>
   </div>
 }

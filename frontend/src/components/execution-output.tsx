@@ -31,7 +31,7 @@ export function ExecutionOutput({ result, children, stale = false, busy = false,
 }) {
   const detailed = result && 'tests' in result ? result : null
   const allPassed = result?.status === 'ok' && result.total > 0 && result.passed === result.total
-  const tabClass = 'border-b-2 border-transparent px-3 py-3 text-sm text-muted-foreground outline-none data-[active]:border-primary data-[active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+  const tabClass = 'inline-flex h-8 items-center justify-center border-b-2 border-transparent px-2 text-xs font-medium text-muted-foreground outline-none data-[active]:border-primary data-[active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
   return <Tabs.Root defaultValue="console" className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-console-bg text-console-fg" aria-label="Execution results">
     <header className="flex h-(--header-height) shrink-0 items-center justify-between gap-x-2 border-b bg-muted/40 px-4">
       <Tabs.List aria-label="Output views" className="flex"><Tabs.Tab className={tabClass} value="console">Console</Tabs.Tab><Tabs.Tab className={tabClass} value="tests">Tests</Tabs.Tab></Tabs.List>

@@ -1,3 +1,4 @@
+import { LoadingStatus } from '@/components/loading-state'
 import { reviewLabel } from '@/lib/submission-contract'
 import { Notice } from "@/components/ui/notice"
 import { useEffect, useState } from 'react'
@@ -35,14 +36,14 @@ export function SubmissionControls({ submission: s, code, editorReady, runBusy, 
         {s.busy ? 'Submitting…' : s.loading ? 'Loading…' : s.status && !s.status.can_submit ? 'Submitted' : accepted ? 'Submit another version' : 'Submit'}
       </Button>
       <PopoverTrigger render={<Button size="icon-sm" className="relative border-l-primary-foreground/25" aria-label="Submission details" title="Submission details" />}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={open ? "rotate-180" : ""}><path d="m6 9 6 6 6-6" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
         {needsAttention && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-warning ring-1 ring-primary" aria-hidden="true" />}
         {needsAttention && <span className="sr-only">Needs attention</span>}
       </PopoverTrigger>
     </ButtonGroup>
     <PopoverContent align="end" sideOffset={8} className="max-h-[min(32rem,var(--available-height))] w-[min(23rem,calc(100vw-2rem))] gap-4 overflow-y-auto rounded-xl" aria-label="Submission details">
       <PopoverHeader><PopoverTitle>Submission details</PopoverTitle><PopoverDescription>Saved submissions and your remaining allowance.</PopoverDescription></PopoverHeader>
-      {s.loading ? <p role="status" className="flex items-center gap-2"><Spinner />Loading saved submission status…</p> : s.status &&
+      {s.loading ? <LoadingStatus>Loading saved submission status…</LoadingStatus> : s.status &&
         <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/50 p-3">
           <div><dt className="text-xs text-muted-foreground">Saved</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{s.status.accepted_submission_count}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Maximum</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{s.status.max_submissions ?? 'Unlimited'}</dd></div>

@@ -7,7 +7,7 @@ import { enrollmentCsv } from '@/lib/enrollment-csv'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { Spinner } from '@/components/ui/spinner'
+import { LoadingStatus } from '@/components/loading-state'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 
 type ImportRow = { email: string; status: 'pending' | 'success' | 'error'; message?: string }
@@ -105,7 +105,7 @@ export function CourseStudents({ courseId, title }: { courseId: string; title: s
         <Tabs.List aria-label="Student management" className="shrink-0 border-b px-2"><Tabs.Tab value="roster" disabled={busy} className={tabClass}>Enrolled students</Tabs.Tab><Tabs.Tab value="add" disabled={busy} className={tabClass}>Add students</Tabs.Tab></Tabs.List>
         <div className="min-h-0 flex-1 overflow-y-auto p-6">
           <Tabs.Panel value="roster" className="space-y-4 outline-none">
-            <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{loading ? 'Loading students…' : `${students.length} enrolled`}</p><Button size="sm" variant="outline" onClick={() => setTab('add')}>Add students</Button></div>
+            <div className="flex items-center justify-between gap-3">{loading ? <LoadingStatus>Loading students…</LoadingStatus> : <p className="text-sm text-muted-foreground">{students.length} enrolled</p>}<Button size="sm" variant="outline" onClick={() => setTab('add')}>Add students</Button></div>
             <Input type="search" aria-label="Search enrolled students" placeholder="Search name or email" value={query} onChange={event => setQuery(event.target.value)} />
             {rosterError && <Notice tone="error" title="Roster could not be loaded" actions={<Button size="sm" variant="outline" onClick={refreshRoster}>Retry roster</Button>}>{rosterError}</Notice>}
             {!loading && !rosterError && (students.length === 0 ? <p className="py-8 text-center text-muted-foreground">No students enrolled yet. Add an existing student account to give them access to course labs.</p> : matches.length === 0 ? <p className="text-muted-foreground">No students match your search.</p> : <ul className="divide-y">{matches.map(student => <li key={student.id}><Link to={`/courses/${courseId}/students/${student.id}/report`} className="group flex items-center justify-between gap-3 rounded-md py-4 focus-visible:outline-ring hover:bg-muted/50"><div className="min-w-0"><p className="break-words font-medium">{student.full_name || student.email}</p>{student.full_name && <p className="break-all text-sm text-muted-foreground">{student.email}</p>}<p className="mt-1 text-xs text-muted-foreground">Enrolled {new Date(student.enrolled_at).toLocaleDateString()}</p></div><span className="shrink-0 text-xs text-primary">View report →</span></Link></li>)}</ul>)}
@@ -118,7 +118,7 @@ export function CourseStudents({ courseId, title }: { courseId: string; title: s
               {csvErrors.length > 0 && <Notice tone="error" title="Fix the CSV before importing"><ul className="space-y-1">{csvErrors.map((error, i) => <li key={i}>{error}</li>)}</ul></Notice>}
               {rows.length > 0 && <><p className="break-all text-sm text-muted-foreground">{fileName} · {rows.length} unique emails{duplicates > 0 && ` · ${duplicates} duplicates skipped`}</p><ul className="max-h-64 divide-y overflow-auto rounded-lg border px-3" aria-label="CSV preview">{rows.map(row => <li key={row.email} className="py-2"><div className="flex items-start justify-between gap-2"><span className="break-all text-sm">{row.email}</span><span className={`shrink-0 text-xs ${row.status === 'error' ? 'text-destructive' : row.status === 'success' ? 'text-success' : 'text-muted-foreground'}`}>{row.status === 'success' ? 'Enrolled' : row.status === 'error' ? 'Failed' : 'Ready'}</span></div>{row.message && <p className="mt-1 text-xs text-destructive">{row.message}</p>}</li>)}</ul><Button disabled={busy || csvErrors.length > 0 || remaining === 0} onClick={() => void importStudents()}>{remaining === 0 ? 'All students enrolled' : rows.some(row => row.status !== 'pending') ? 'Retry remaining students' : `Enroll ${remaining} students`}</Button></>}
             </section>
-            {busy && <p role="status" className="flex items-center gap-2 text-sm"><Spinner />Saving enrollment…{importing && <Button size="sm" variant="ghost" onClick={() => { stop.current = true }}>Stop after current request</Button>}</p>}
+            {busy && <LoadingStatus>Saving enrollment…{importing && <Button size="sm" variant="ghost" onClick={() => { stop.current = true }}>Stop after current request</Button>}</LoadingStatus>}
             {error && <Notice tone="error" title="Student could not be added">{error}</Notice>}
             {message && <Notice tone="info" title="Enrollment update">{message}</Notice>}
           </Tabs.Panel>

@@ -1,6 +1,5 @@
 import { ToastPreview } from '@/components/dev/ToastPreview'
 import { ThemeGallery } from '@/components/dev/ThemeGallery'
-import { ThemePreviewSwitcher } from '@/components/dev/ThemePreviewSwitcher'
 import { useState } from "react"
 import { LoaderPreviewPage } from '@/pages/loader-preview'
 import { NotificationProvider } from "@/components/notification-provider"
@@ -91,8 +90,6 @@ export default function App() {
   return (
     <AuthProvider>
       <NotificationProvider>
-      {/* TEMPORARY: dev-only theme tooling */}
-      {import.meta.env.DEV && <ThemePreviewSwitcher />}
       <Routes>
         {/* TEMPORARY: dev-only toast preview */}
         {import.meta.env.DEV && <Route path="/toast-preview" element={<ToastPreview />} />}

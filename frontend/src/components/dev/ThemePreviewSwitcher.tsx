@@ -1,9 +1,13 @@
 // TEMPORARY: remove after theme is chosen
 import { useEffect } from 'react'
+import { useSidebar } from '@/components/ui/sidebar'
+import { ControlTooltip } from '@/components/control-tooltip'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { themes, setThemeSettings, useThemeSettings, useTheme, toggleTheme, getThemeSettings, type Palette, type Mode } from '@/lib/theme'
 export function ThemePreviewSwitcher() {
+  const { state, isMobile } = useSidebar()
+  const collapsed = state === 'collapsed' && !isMobile
   const settings = useThemeSettings()
   const mode = useTheme()
   useEffect(() => {
@@ -18,9 +22,12 @@ export function ThemePreviewSwitcher() {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
-  return <div className="fixed bottom-16 right-3 z-[1000]">
-    <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>Theme preview</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="z-[1001] w-64">
+  return <div>
+    <DropdownMenu><ControlTooltip disabled={!collapsed} side="right" label="Theme preview (Alt+T)"><DropdownMenuTrigger render={<Button variant="ghost" aria-label="Theme preview" className="h-10 w-full justify-start gap-2 px-0" />}>
+      <span className="flex size-10 shrink-0 items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg></span>
+      <span className="group-data-[collapsible=icon]:sr-only">Theme preview</span>
+    </DropdownMenuTrigger></ControlTooltip>
+      <DropdownMenuContent side="right" align="end" className="w-64">
         {(['Original', 'New'] as const).map((group, index) => <div key={group}>
           <p className="px-3 py-2 text-xs text-muted-foreground">{group}</p>
           {(Object.keys(themes) as Palette[]).slice(index ? 4 : 0, index ? undefined : 4).map(theme => <DropdownMenuItem key={theme} onClick={() => setThemeSettings({ theme })} aria-current={settings.theme === theme ? 'true' : undefined}>

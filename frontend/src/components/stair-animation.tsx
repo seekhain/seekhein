@@ -20,7 +20,8 @@ export function StairAnimation({ size, running, playbackRate }: { size: number; 
     sim.current = instance
     paint.current = () => {
       instance.pose(pose)
-      const g = body.current!
+      const g = body.current
+      if (!g) return
       g.dataset.phase = instance.phase()
       g.setAttribute('transform', `translate(${pose.x} ${pose.y}) rotate(${pose.angle}) scale(${pose.sx} ${pose.sy})`)
       g.setAttribute('opacity', String(pose.opacity))
@@ -33,7 +34,7 @@ export function StairAnimation({ size, running, playbackRate }: { size: number; 
       }
     }
     paint.current()
-    return () => { sim.current = null }
+    return () => { sim.current = null; paint.current = () => {} }
   }, [])
 
   useEffect(() => { speed.current = playbackRate }, [playbackRate])

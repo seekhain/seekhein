@@ -249,7 +249,7 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
           }}
         />
       </div>
-      <footer className="flex h-8 shrink-0 items-center justify-between gap-x-3 border-t px-4 py-1 text-xs text-muted-foreground">
+      <footer className="flex h-6 shrink-0 items-center border-t px-2 text-xs text-muted-foreground">
         <span>Python</span>
       </footer>
     </section>
