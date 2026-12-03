@@ -1,9 +1,12 @@
+import { ToastPreview } from '@/components/dev/ToastPreview'
+import { ThemeGallery } from '@/components/dev/ThemeGallery'
+import { ThemePreviewSwitcher } from '@/components/dev/ThemePreviewSwitcher'
 import { useState } from "react"
 import { LoaderPreviewPage } from '@/pages/loader-preview'
 import { NotificationProvider } from "@/components/notification-provider"
 import { Notice } from "@/components/ui/notice"
 import { StudentReportPage, SubmittedCodePage, LabReportPage } from "@/pages/reports-page"
-import { LoadingStatus } from "@/components/loading-state"
+import { AccountLoading } from "@/components/loading-state"
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
@@ -20,7 +23,7 @@ function RequireAccount() {
   const [signOutError, setSignOutError] = useState("")
   const location = useLocation()
 
-  if (auth.loading) return <LoadingStatus className="min-h-svh justify-center p-6">Loading account…</LoadingStatus>
+  if (auth.loading) return <AccountLoading />
 
   if (auth.needsLogin) {
     return (
@@ -74,7 +77,7 @@ function LoginRoute() {
       ? requestedPath
       : "/courses"
 
-  if (auth.loading) return <LoadingStatus className="min-h-svh justify-center p-6">Loading account…</LoadingStatus>
+  if (auth.loading) return <AccountLoading />
 
   if (auth.profile) return <Navigate to={destination} replace />
 
@@ -88,7 +91,13 @@ export default function App() {
   return (
     <AuthProvider>
       <NotificationProvider>
+      {/* TEMPORARY: dev-only theme tooling */}
+      {import.meta.env.DEV && <ThemePreviewSwitcher />}
       <Routes>
+        {/* TEMPORARY: dev-only toast preview */}
+        {import.meta.env.DEV && <Route path="/toast-preview" element={<ToastPreview />} />}
+        {/* TEMPORARY: remove after choosing a theme */}
+        {import.meta.env.DEV && <Route path="/theme-gallery" element={<ThemeGallery />} />}
         <Route path="/loader-preview" element={<LoaderPreviewPage />} />
         <Route path="/login" element={<LoginRoute />} />
 

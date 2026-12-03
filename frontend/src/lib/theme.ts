@@ -1,36 +1,35 @@
 import { useSyncExternalStore } from 'react'
-
-type Theme = 'light' | 'dark'
+export const themes = { teal: 'Teal Spark', indigo: 'Indigo Pulse', emerald: 'Emerald Terminal', coral: 'Coral Campus', gold: 'Midnight Gold', ember: 'Navy Ember', lime: 'Navy Lime', violet: 'Violet Pulse', paper: 'Paper & Ink', ocean: 'Ocean Mint' } as const
+export type Palette = keyof typeof themes
+export type Mode = 'light' | 'dark' | 'system'
 const key = 'seekhein:theme'
 const system = window.matchMedia('(prefers-color-scheme: dark)')
-let preference: Theme | null = null
-try {
-  const saved = localStorage.getItem(key)
-  if (saved === 'dark' || saved === 'light') preference = saved
-} catch { /* Theme still works in memory when storage is unavailable. */ }
-let current: Theme = preference ?? (system.matches ? 'dark' : 'light')
+let settings = { theme: (document.documentElement.dataset.theme || 'teal') as Palette, mode: (document.documentElement.dataset.mode || 'system') as Mode }
 const listeners = new Set<() => void>()
+export function resolvedMode() { return settings.mode === 'system' ? system.matches ? 'dark' : 'light' : settings.mode }
+export function getThemeSettings() { return settings }
+export function subscribeTheme(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } }
 function apply() {
-  document.documentElement.classList.toggle('dark', current === 'dark')
-  document.documentElement.style.colorScheme = current
+  const root = document.documentElement
+  root.dataset.theme = settings.theme; root.dataset.mode = settings.mode
+  root.classList.toggle('dark', resolvedMode() === 'dark'); root.style.colorScheme = resolvedMode()
   listeners.forEach(listener => listener())
 }
-apply()
-system.addEventListener('change', () => {
-  if (!preference) { current = system.matches ? 'dark' : 'light'; apply() }
-})
+export function setThemeSettings(patch: Partial<typeof settings>) {
+  settings = { ...settings, ...patch }
+  try { localStorage.setItem(key, JSON.stringify(settings)) } catch { /* In-memory preview remains usable. */ }
+  apply()
+}
+system.addEventListener('change', apply)
 window.addEventListener('storage', event => {
   if (event.key !== key && event.key !== null) return
-  preference = event.newValue === 'dark' || event.newValue === 'light' ? event.newValue : null
-  current = preference ?? (system.matches ? 'dark' : 'light')
-  apply()
+  try {
+    const raw = localStorage.getItem(key)
+    const saved = raw === 'light' || raw === 'dark' ? { mode: raw } : JSON.parse(raw || '{}')
+    settings = { theme: Object.hasOwn(themes, saved?.theme) ? saved.theme : 'teal', mode: ['light', 'dark', 'system'].includes(saved?.mode) ? saved.mode : 'system' }
+    apply()
+  } catch { /* Ignore malformed external writes. */ }
 })
-export function toggleTheme() {
-  current = current === 'dark' ? 'light' : 'dark'
-  preference = current
-  try { localStorage.setItem(key, current) } catch { /* Keep the current tab usable. */ }
-  apply()
-}
-export function useTheme() {
-  return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, () => current)
-}
+export function toggleTheme() { setThemeSettings({ mode: resolvedMode() === 'dark' ? 'light' : 'dark' }) }
+export function useTheme() { return useSyncExternalStore(subscribeTheme, resolvedMode) }
+export function useThemeSettings() { return useSyncExternalStore(subscribeTheme, getThemeSettings) }

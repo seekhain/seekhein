@@ -1,11 +1,7 @@
-import { useCallback } from 'react'
-import { Toast } from '@base-ui/react/toast'
-import type { FeedbackTone } from '@/lib/feedback'
-
+import { useContext } from 'react'
+import { NotificationContext } from '@/lib/notifications-context'
 export function useNotifications() {
-  const { add, close } = Toast.useToastManager()
-  const notify = useCallback((title: string, description: string, tone: FeedbackTone = 'success', id?: string) => {
-    return add({ id, title, description, type: tone, priority: 'low', timeout: tone === 'warning' ? 8000 : 6000 })
-  }, [add])
-  return { notify, dismiss: close }
+  const context = useContext(NotificationContext)
+  if (!context) throw new Error('Notifications require NotificationProvider')
+  return context
 }

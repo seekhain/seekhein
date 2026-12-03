@@ -68,12 +68,12 @@ test('physics preview pauses, resumes, changes speed and keeps a crisp small-siz
   expect(await page.locator('svg[width="24"] g[filter]').count()).toBe(0)
 })
 
-test('reduced motion starts at a flat top and explicit play works on mobile', async ({ page }) => {
+test('reduced motion starts at the bottom and explicit play works on mobile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/loader-preview')
   const square = page.locator('.stair-preview-square').first()
-  await expect(square).toHaveAttribute('transform', 'translate(81 13.5) rotate(0) scale(1 1)')
+  await expect(square).toHaveAttribute('transform', 'translate(20 76.5) rotate(0) scale(1 1)')
   await page.waitForTimeout(150)
   await expect(square).toHaveAttribute('data-phase', 'ground')
   await page.getByRole('button', { name: 'Play animation', exact: true }).click()

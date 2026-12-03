@@ -75,7 +75,7 @@ export function LabAssistant(props: Props) {
     setItems(old => old.filter(c => c.conversation_id !== id)); choose('')
     if (reset) await create()
   }
-  const header = (actions?: ReactNode) => <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+  const header = (actions?: ReactNode) => <header className="flex h-(--header-height) shrink-0 items-center gap-1 border-b border-b-primary/40 text-foreground px-4">
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="mr-auto min-w-0" aria-label="Choose conversation" />}><span className="truncate">Lab assistant</span><HugeiconsIcon icon={ArrowDown01Icon} /></DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
@@ -91,7 +91,7 @@ export function LabAssistant(props: Props) {
     {actions}
     <Button size="icon-sm" variant="ghost" aria-label="Close assistant" title="Close assistant" onClick={props.onClose}><HugeiconsIcon icon={Cancel01Icon} /></Button>
   </header>
-  return <section aria-label="Lab assistant" className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card">
+  return <section aria-label="Lab assistant" className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
     {selected ? <ChatThread key={selected} {...props} renderHeader={header} conversationId={selected} lifecycle={items.find(c => c.conversation_id === selected)?.lifecycle ?? 'deleting'} onDeleted={removed} onNew={() => void create()} /> : <>{header()}<div className="p-5 text-sm text-muted-foreground">{loaded ? 'Start a new chat to ask about this lab.' : 'Load your conversations to continue.'}</div></>}
     {busy && <div className="px-3 py-2"><LoadingStatus>Loading conversations…</LoadingStatus></div>}
     {error && <div className="p-3"><Notice tone="warning" title="Conversation needs attention">{error}</Notice></div>}
@@ -266,7 +266,7 @@ function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, 
         <DropdownMenuItem variant="destructive" disabled={isDeleting || busy || !historyReady || !!policy?.blocking_turn_id} onClick={() => setConfirm('delete')}>Delete chat</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>)}
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3" aria-label="Conversation messages" tabIndex={0}>
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-label="Conversation messages" tabIndex={0}>
       {legacy && <Notice tone="info" title="Read-only conversation" actions={<Button size="sm" variant="outline" onClick={onNew}>Start new chat</Button>}>This conversation uses the previous assistant version. Its messages remain available.</Notice>}
       {policy?.blocking_turn_id && !legacy && !isDeleting && <Notice tone="warning" title="Previous answer needs recovery" actions={<Button size="sm" variant="outline" disabled={busy || wait > 0} onClick={() => void send(null, policy.blocking_turn_id!)}>{wait ? `Retry in ${wait}s` : 'Recover previous answer'}</Button>}>Recover the saved turn before sending another question or deleting this chat. Your current editor will not replace its saved code.</Notice>}
       {isDeleting ? <Notice tone="warning" title="Deletion unfinished" actions={<Button size="sm" variant="outline" disabled={busy || wait > 0 || !!policy?.blocking_turn_id} onClick={() => void cleanup(resetRequested)}>{wait ? `Retry in ${wait}s` : 'Retry delete'}</Button>}>Messaging is paused until cleanup succeeds.{resetRequested && ' A new chat will be created after deletion.'}</Notice> : null}
@@ -289,7 +289,7 @@ function ChatThread({ userId, conversationId, getCode, attemptId, contextLabel, 
       <div className="flex items-end gap-2 rounded-3xl border bg-muted/40 p-2">
         <label className="sr-only" htmlFor={`question-${conversationId}`}>Question for assistant</label>
         <textarea ref={composer} id={`question-${conversationId}`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (question.trim()) ask() } }} rows={1} placeholder="Ask about your code…" className="block min-h-8 max-h-40 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-5 outline-none" />
-        <Button size="icon-sm" className="rounded-full" type="submit" aria-label="Send question" title="Send question (Enter)" disabled={busy || wait > 0 || !!unresolved.length || !!storageError || !historyReady || !editorReady || !policy?.can_send || !!policy?.blocking_turn_id || isDeleting || !!legacy || !question.trim()}><HugeiconsIcon icon={ArrowUpIcon} /></Button>
+        <Button size="icon-sm" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90" type="submit" aria-label="Send question" title="Send question (Enter)" disabled={busy || wait > 0 || !!unresolved.length || !!storageError || !historyReady || !editorReady || !policy?.can_send || !!policy?.blocking_turn_id || isDeleting || !!legacy || !question.trim()}><HugeiconsIcon icon={ArrowUpIcon} /></Button>
       </div>
       {wait > 0 && <p role="status" className="mt-2 text-xs text-muted-foreground">Please wait {wait}s before sending.</p>}
     </form>

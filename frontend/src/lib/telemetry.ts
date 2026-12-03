@@ -49,7 +49,7 @@ export function createTelemetry(userId: string, labId: string, policy: Integrity
         failures++
         retryAt = Date.now() + Math.min(60_000, 2000 * 2 ** Math.min(failures - 1, 5))
         if (error instanceof ApiError && [400, 403, 404, 415].includes(error.status)) stopped = true
-        message(stopped ? 'Activity delivery stopped. Refresh access or contact your teacher; saved events are retained.' : 'Activity delivery pending. It will retry automatically; keep this page open when possible.')
+        message(stopped ? 'Activity delivery stopped. Refresh access or contact your teacher; saved events are retained.' : 'Sync is pending. It will retry automatically. Keep this page open.')
       } finally { clearTimeout(timeout); inFlight = null }
     })()
     return inFlight

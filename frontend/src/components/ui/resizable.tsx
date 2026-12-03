@@ -1,7 +1,7 @@
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent } from 'react'
 import { cn } from '@/lib/utils'
 
-const dividerSize = 4
+const dividerSize = 1
 const desktopQuery = '(min-width: 1024px)'
 function subscribeDesktop(callback: () => void) {
   const query = window.matchMedia(desktopQuery)
@@ -49,7 +49,7 @@ export function ResizableSplit({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
   }
   const track = `minmax(0, ${size}fr) ${dividerSize}px minmax(0, ${100 - size}fr)`
-  return <div ref={root} data-slot="resizable-group" className={cn('relative min-h-0 min-w-0', (!enabled || !secondOpen) && 'flex flex-col gap-1', className)}
+  return <div ref={root} data-slot="resizable-group" className={cn('relative min-h-0 min-w-0', (!enabled || !secondOpen) && 'flex flex-col', className)}
     style={enabled && secondOpen ? { display: 'grid', [horizontal ? 'gridTemplateColumns' : 'gridTemplateRows']: track } : undefined}>
     <div id={`${id}-first`} className={cn("min-h-0 min-w-0 overflow-hidden", !secondOpen && "flex-1", secondOnMobile && !desktop && "hidden")}>{first}</div>
     <div
@@ -58,7 +58,7 @@ export function ResizableSplit({
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(size)}
       aria-valuetext={`${Math.round(size)} percent ${horizontal ? 'left' : 'top'} panel`}
       title="Drag or use arrow keys to resize. Double-click to reset."
-      className={cn('group relative z-10 flex touch-none items-center justify-center rounded-sm outline-none hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring', horizontal ? 'cursor-col-resize after:absolute after:inset-y-0 after:-inset-x-1' : 'cursor-row-resize after:absolute after:inset-x-0 after:-inset-y-1', (!enabled || !secondOpen) && 'hidden', dragging && 'bg-primary/10')}
+      className={cn('group relative z-10 flex touch-none items-center justify-center bg-border outline-none hover:bg-ring focus-visible:bg-ring focus-visible:ring-2 focus-visible:ring-ring', horizontal ? 'cursor-col-resize after:absolute after:inset-y-0 after:-inset-x-[3px]' : 'cursor-row-resize after:absolute after:inset-x-0 after:-inset-y-[3px]', (!enabled || !secondOpen) && 'hidden', dragging && 'bg-ring')}
       onPointerDown={event => {
         if (event.button !== 0) return
         event.preventDefault()
@@ -83,9 +83,9 @@ export function ResizableSplit({
         const step = event.shiftKey ? 10 : 2
         setSize(clamp(event.key === 'Home' ? 0 : event.key === 'End' ? 100 : event.key === 'Enter' ? defaultSize : size + (event.key === decrease ? -step : step)))
       }}>
-      <span aria-hidden="true" className={cn('rounded-full bg-muted-foreground/60 transition-colors group-hover:bg-primary/50 group-focus-visible:bg-primary/50', horizontal ? 'h-6 w-0.5' : 'h-0.5 w-6')} />
+
     </div>
-    <div id={`${id}-second`} className={cn("min-h-0 min-w-0 overflow-hidden", !secondOpen && "hidden", secondOnMobile && !desktop && "h-[80dvh] shrink-0")}>{second}</div>
+    <div id={`${id}-second`} className={cn("min-h-0 min-w-0 overflow-hidden", !secondOpen && "hidden", secondOnMobile && !desktop && "h-full flex-1")}>{second}</div>
     {dragging && <div className={cn('pointer-events-none absolute inset-0 z-20 select-none', horizontal ? 'cursor-col-resize' : 'cursor-row-resize')} />}
   </div>
 }

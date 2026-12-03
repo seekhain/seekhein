@@ -1,14 +1,16 @@
+import { createPortal } from 'react-dom'
+import { LabToolbar } from '@/components/lab-toolbar'
 import { LabAssistant } from '@/components/lab-assistant'
 import { isUuid } from '@/lib/chat'
 import { TeacherLabOverview } from '@/pages/teacher-lab-overview'
 import { ExecutionOutput } from "@/components/execution-output"
 import { Notice } from "@/components/ui/notice"
 import { useNotifications } from "@/hooks/use-notifications"
-import { configureEditorThemes } from "@/lib/editor-theme"
+import { configureEditorThemes, editorThemeName } from "@/lib/editor-theme"
 import { WorkspaceIcon } from "@/components/workspace-icon"
 import { LabRules } from "@/components/lab-rules"
 import { ResizableSplit } from "@/components/ui/resizable"
-import { Link } from "react-router"
+import { Link, useOutletContext } from "react-router"
 import type { OnMount } from "@monaco-editor/react"
 import { installIntegrityGuard, labDetail } from "@/lib/integrity"
 import { createTelemetry } from "@/lib/telemetry"
@@ -17,8 +19,8 @@ import { useSubmissions } from "@/hooks/use-submissions"
 import { SubmissionControls } from "@/components/submission-controls"
 import { LabSkeleton, LoadingStatus } from "@/components/loading-state"
 import { Spinner } from "@/components/ui/spinner"
-import { useTheme } from "@/lib/theme";
-import { useEffect, useState, useRef } from "react";
+import { useTheme, useThemeSettings } from "@/lib/theme";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useSearchParams } from "react-router";
 import Editor from "@monaco-editor/react";
 import Markdown from "react-markdown";
@@ -45,7 +47,7 @@ export function LabPage() {
 }
 
 function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; labPath: string }) {
-  const theme = useTheme();
+  useTheme(); useThemeSettings();
   const { profile } = useAuth();
   const student = profile?.role === 'student';
   const submission = useSubmissions(userId, id, student);
@@ -54,6 +56,8 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
   const telemetry = useRef<ReturnType<typeof createTelemetry> | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantStarted, setAssistantStarted] = useState(false);
+  const { toolbar } = useOutletContext<{ toolbar: HTMLDivElement | null }>();
+  const toggleAssistant = useCallback(() => { setAssistantStarted(true); setAssistantOpen(open => !open); }, []);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [editorReady, setEditorReady] = useState(false);
   const [submissionDetailsOpen, setSubmissionDetailsOpen] = useState(false);
@@ -61,6 +65,12 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
   const integrityNoticeId = `integrity:${userId}:${id}`;
   useEffect(() => () => dismiss(integrityNoticeId), [dismiss, integrityNoticeId]);
   const [telemetryWarning, setTelemetryWarning] = useState('');
+  const activityNoticeId = `activity-sync:${userId}:${id}`;
+  useEffect(() => {
+    if (telemetryWarning) notify('Activity sync needs attention', telemetryWarning, 'warning', activityNoticeId);
+    else dismiss(activityNoticeId);
+    return () => dismiss(activityNoticeId);
+  }, [telemetryWarning, activityNoticeId, notify, dismiss]);
   useEffect(() => () => { guard.current?.dispose(); telemetry.current?.dispose(); }, []);
   const draftKey = student ? makeDraftKey(userId, id) : `teacher-preview:${userId}:${id}`;
   const runController = useRef<AbortController | null>(null);
@@ -203,8 +213,8 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
   );
 
   const editor = (
-    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card" aria-label="Python editor">
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2">
+    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-editor-bg" aria-label="Python editor">
+      <header className="flex h-(--header-height) shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-4">
         <h2 className="flex items-center gap-2 font-mono text-sm"><WorkspaceIcon name="code" className="text-primary" />starter.py</h2>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" className="rounded-md" onClick={runCode} disabled={running || submission.busy || !editorReady}>
@@ -221,7 +231,7 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
           height="100%"
           path={`${userId}/${id}/starter.py`}
           language="python"
-          theme={theme === "dark" ? "seekhein-dark" : "seekhein-light"}
+          theme={editorThemeName()}
           beforeMount={configureEditorThemes}
           defaultValue={code}
           onMount={mountEditor}
@@ -239,28 +249,27 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
           }}
         />
       </div>
-      <footer className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-x-3 border-t px-4 py-1 text-xs text-muted-foreground">
-        <span>Python</span><span>{!editorReady ? 'Loading editor…' : storageError ? 'Draft not saved to this device' : 'Draft saved on this device'}</span>
+      <footer className="flex h-8 shrink-0 items-center justify-between gap-x-3 border-t px-4 py-1 text-xs text-muted-foreground">
+        <span>Python</span>
       </footer>
     </section>
   );
 
   const workspace = (
-    <section className="flex min-h-full flex-col gap-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
+    <section className="flex min-h-full flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
       {!student && <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3"><div><p className="font-medium">Teacher preview</p><p className="text-xs text-muted-foreground">Test the lab without submitting a student attempt. Changes here do not edit the published starter code.</p></div><Link className="text-sm font-medium underline" to={labPath}>Back to lab management</Link></header>}
-      {telemetryWarning && <Notice tone="warning" title="Activity sync needs attention" className="shrink-0">{telemetryWarning}</Notice>}
       {storageError && <Notice tone="error" title="Draft is not saved on this device" className="shrink-0">{storageError}</Notice>}
       <ResizableSplit className="lg:flex-1" desktopOnly defaultSize={38} minFirst={220} minSecond={360} label="Resize instructions and workspace"
-        first={<section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card">
-          <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2"><h1 className="text-base font-medium leading-snug">{lab.title}</h1>{student && <LabRules policy={lab.integrity_policy} />}</header>
+        first={<section className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+          <header className="flex h-(--header-height) shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-4"><h1 className="text-base font-medium leading-snug">Instructions</h1>{student && <LabRules policy={lab.integrity_policy} />}</header>
           <article className="lab-markdown min-h-0 max-h-[32dvh] flex-1 overflow-auto p-5 lg:max-h-none" tabIndex={0} aria-label="Lab instructions"><Markdown skipHtml>{lab.instructions}</Markdown></article>
         </section>}
         second={<ResizableSplit className="h-[75dvh] min-h-[440px] lg:h-full lg:min-h-0" direction="vertical" defaultSize={72} minFirst={160} minSecond={100} label="Resize code and output" first={editor} second={output} />}
       />
     </section>
   );
-  return <div className="flex min-h-full flex-col p-1 lg:h-full lg:min-h-0">
-    {student && !assistantOpen && <Button size="sm" className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 rounded-full border border-primary/20 px-4 shadow-md" aria-expanded={false} onClick={() => { setAssistantStarted(true); setAssistantOpen(true) }}>Ask assistant</Button>}
+  return <div className="ide-workspace flex h-full min-h-0 flex-col overflow-auto lg:overflow-hidden">
+    {toolbar && createPortal(<LabToolbar ready={editorReady} storageError={storageError} remaining={submission.status?.remaining_submissions} assistantOpen={assistantOpen} toggleAssistant={toggleAssistant} student={student} />, toolbar)}
     <ResizableSplit className="flex-1 lg:min-h-0" desktopOnly defaultSize={70} minFirst={560} minSecond={300} label="Resize workspace and assistant" storageKey="lab-assistant-width" secondOpen={student && assistantOpen} secondOnMobile={student && assistantOpen}
       first={workspace} second={student && assistantStarted ? <LabAssistant userId={userId} labId={id} getCode={() => guard.current!.getAcceptedCode()} attemptId={attemptId} editorReady={editorReady && !running && !submission.busy}
         contextLabel={attemptId ? `Using the saved execution shown in the console.${code !== submittedCode ? ' Your editor has changed since that execution.' : ''}` : result ? 'This console result has no saved attempt. The assistant will use the latest saved execution, if any; run this code to attach its result.' : 'Using your latest saved execution, if any.'}

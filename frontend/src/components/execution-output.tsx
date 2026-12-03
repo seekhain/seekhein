@@ -19,7 +19,7 @@ function Stream({ value, truncated }: { value?: string; truncated?: boolean }) {
 function Diagnostics({ test }: { test: ExecutionTest }) {
   return <>
     {test.traceback && test.traceback.length > 0 && <OutputText>{`Traceback (student code):\n${test.traceback.map(frame => `  Line ${frame.line}, in ${frame.function}\n    ${frame.code}`).join('\n')}`}</OutputText>}
-    {(test.error_type !== undefined || test.error_message !== undefined) && <div className="text-destructive"><OutputText>{[test.error_type, test.error_message].filter(value => value !== undefined).join(': ')}</OutputText></div>}
+    {(test.error_type !== undefined || test.error_message !== undefined) && <div className="text-destructive"><span className="text-xs font-medium">Error</span><OutputText>{[test.error_type, test.error_message].filter(value => value !== undefined).join(': ')}</OutputText></div>}
   </>
 }
 function CompactTests({ result }: { result: RunResult }) {
@@ -32,15 +32,15 @@ export function ExecutionOutput({ result, children, stale = false, busy = false,
   const detailed = result && 'tests' in result ? result : null
   const allPassed = result?.status === 'ok' && result.total > 0 && result.passed === result.total
   const tabClass = 'border-b-2 border-transparent px-3 py-3 text-sm text-muted-foreground outline-none data-[active]:border-primary data-[active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
-  return <Tabs.Root defaultValue="console" className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card" aria-label="Execution results">
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b bg-muted/40 px-2">
+  return <Tabs.Root defaultValue="console" className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-console-bg text-console-fg" aria-label="Execution results">
+    <header className="flex h-(--header-height) shrink-0 items-center justify-between gap-x-2 border-b bg-muted/40 px-4">
       <Tabs.List aria-label="Output views" className="flex"><Tabs.Tab className={tabClass} value="console">Console</Tabs.Tab><Tabs.Tab className={tabClass} value="tests">Tests</Tabs.Tab></Tabs.List>
       <div className="flex items-center gap-2">{result && <span className="text-xs tabular-nums text-muted-foreground">{result.passed}/{result.total} passed{detailed && ` · ${detailed.duration_ms} ms`}</span>}{onClear && <Button size="sm" variant="ghost" disabled={!result} onClick={onClear}>Clear output</Button>}</div>
     </header>
-    <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-sm" tabIndex={0} aria-label="Execution output">
+    <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" tabIndex={0} aria-label="Execution output">
       {children}
       {result && <>
-        <p role="status" className={allPassed ? 'font-medium text-success' : 'font-medium'}><span>{allPassed ? 'All tests passed' : result.status === 'ok' ? `${result.total - result.passed} of ${result.total} tests did not pass` : statusLabels[result.status]}</span><span className="ml-2 font-normal text-muted-foreground">Score {result.score}%</span></p>
+        <p role="status" className={allPassed ? 'font-medium text-success' : 'font-medium'}>{allPassed && <span aria-hidden="true" className="mr-1">✓</span>}<span>{allPassed ? 'All tests passed' : result.status === 'ok' ? `${result.total - result.passed} of ${result.total} tests did not pass` : statusLabels[result.status]}</span><span className="ml-2 font-normal text-muted-foreground">Score {result.score}%</span></p>
         {stale && <p className="text-xs text-muted-foreground">These results belong to an earlier code snapshot. Run again to check your changes.</p>}
       </>}
       <Tabs.Panel value="console" className="space-y-3 outline-none">

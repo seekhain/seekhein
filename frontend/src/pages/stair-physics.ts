@@ -8,7 +8,7 @@
  *            "gravity along the path", with cohesion springs (it stretches,
  *            bunches up, and can pinch into droplets)
  *
- * Story beats: rest at the top -> crouch -> jump into the mouth of the channel ->
+ * Story beats: start at the bottom -> bounce up -> rest at the top -> dive into the channel ->
  * melt and flow down -> pile up at the dead end -> push against the lid once -> break out -> rest -> bounce up the steps.
  *
  * The renderer draws both inside ONE gooey SVG filter, so the square melts
@@ -93,7 +93,7 @@ export function createSim(lut: Lut): Sim {
   const inlet = lut.length - (lut.x[lut.n] - spots[2].x)
 
   const body = {
-    x: spots[2].x, y: spots[2].y, vx: 0, vy: 0,
+    x: spots[0].x, y: spots[0].y, vx: 0, vy: 0,
     squash: 0, vSquash: 0, // + stretches tall, - squashes flat (volume preserving)
     angle: 0, vAngle: 0,
     grow: 1, vGrow: 0, // 1 = full square, 0 = fully liquid
@@ -106,8 +106,8 @@ export function createSim(lut: Lut): Sim {
   let growTarget = 1
   let emergeSeed = 0
   let timer = 0
-  let spot = 2 // which tread we are standing on
-  let hopTo = 2
+  let spot = 0 // which tread we are standing on
+  let hopTo = 0
   let acc = 0
 
   // liquid chain: indices [head, tail) are alive, 0 = front of the flow

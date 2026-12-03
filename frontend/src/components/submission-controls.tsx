@@ -35,8 +35,8 @@ export function SubmissionControls({ submission: s, code, editorReady, runBusy, 
         {s.busy ? 'Submitting…' : s.loading ? 'Loading…' : s.status && !s.status.can_submit ? 'Submitted' : accepted ? 'Submit another version' : 'Submit'}
       </Button>
       <PopoverTrigger render={<Button size="icon-sm" className="relative border-l-primary-foreground/25" aria-label="Submission details" title="Submission details" />}>
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-        {needsAttention && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-amber-300 ring-1 ring-primary" aria-hidden="true" />}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={open ? "rotate-180" : ""}><path d="m6 9 6 6 6-6" /></svg>
+        {needsAttention && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-warning ring-1 ring-primary" aria-hidden="true" />}
         {needsAttention && <span className="sr-only">Needs attention</span>}
       </PopoverTrigger>
     </ButtonGroup>

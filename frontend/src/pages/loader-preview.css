@@ -2,5 +2,5 @@
    so reduced-motion users start paused and can opt in with Play. */
 .stair-preview-square {
   transform-origin: 0 0;
-  transform: translate(81px, 13.5px);
+  transform: translate(20px, 76.5px);
 }
