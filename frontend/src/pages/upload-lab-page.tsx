@@ -1,3 +1,5 @@
+import { UploadFileZone } from '@/components/upload-file-zone'
+import { uploadFields, checkUploadFile, filesMayBeSwapped, fileLimit, limitLabel, type FileCheck, type UploadField } from '@/lib/upload-file-checks'
 import { ApiError } from '@/lib/api'
 import { labValidation, type LabValidation, type UploadSuccess } from '@/lib/lab-validation'
 import { UploadDiagnostics } from '@/components/upload-diagnostics'
@@ -11,7 +13,7 @@ import { coursesApi } from "@/lib/courses"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-const fileFields = ["instructions", "starter", "tests", "solution"] as const
+const fileFields = uploadFields
 
 export function UploadLabPage() {
   const { courseId = "" } = useParams()
@@ -20,6 +22,18 @@ export function UploadLabPage() {
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   const [titleValue, setTitleValue] = useState('')
   const [files, setFiles] = useState<Partial<Record<(typeof fileFields)[number], File>>>({})
+  const [checks, setChecks] = useState<Partial<Record<UploadField, FileCheck>>>({})
+  const selectedFiles = useRef<Partial<Record<UploadField, File>>>({})
+  function selectFile(field: UploadField, file?: File) {
+    selectedFiles.current[field] = file
+    setFiles(previous => ({ ...previous, [field]: file }))
+    setChecks(previous => ({ ...previous, [field]: undefined }))
+    if (file) void checkUploadFile(field, file).then(check => {
+      if (active.current && selectedFiles.current[field] === file) setChecks(previous => ({ ...previous, [field]: check }))
+    })
+  }
+  const swapped = filesMayBeSwapped(checks.tests?.text, checks.solution?.text)
+  const problems = [...(!titleValue.trim() ? ['title'] : []), ...fileFields.filter(field => !files[field] || files[field]!.size === 0 || files[field]!.size > fileLimit(field) || checks[field]?.file === files[field] && !!checks[field]?.error)]
   const [maxSubmissions, setMaxSubmissions] = useState("1")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -56,8 +70,8 @@ export function UploadLabPage() {
           throw new Error(`Upload exactly one ${field} file.`)
         }
 
-        if (file.size > (field === 'instructions' ? 1_048_576 : 65_536)) {
-          throw new Error(`${field} exceeds the ${field === 'instructions' ? '1 MiB' : '64 KiB'} upload limit.`)
+        if (file.size > fileLimit(field)) {
+          throw new Error(`${field} exceeds the ${limitLabel(field)} upload limit.`)
         }
 
         let text: string
@@ -102,7 +116,6 @@ export function UploadLabPage() {
 
   return (
     <section className="mx-auto max-w-2xl space-y-6 p-6">
-      <Link className="text-sm underline" to={`/courses/${courseId}`}>Back to course</Link>
       <header>
         <h1 className="text-2xl font-semibold">Upload a lab</h1>
         <p className="mt-2 text-muted-foreground">
@@ -129,25 +142,14 @@ export function UploadLabPage() {
 
           <LimitSelect value={maxSubmissions} onChange={setMaxSubmissions} disabled={pending} />
 
-          {fileFields.map((field) => (
-            <div key={field} className="space-y-2">
-              <label htmlFor={field} className="font-medium capitalize">{field}</label>
-              <Input
-                id={field}
-                name={field}
-                type="file"
-                accept={field === "instructions" ? ".md,.markdown" : ".py"}
-                required
-                onChange={event => { const file = event.target.files?.[0]; setFiles(previous => ({ ...previous, [field]: file })) }}
-              />
-            </div>
-          ))}
+          {fileFields.map(field => <UploadFileZone key={field} field={field} file={files[field]} check={checks[field]} disabled={pending} swapped={swapped && (field === 'tests' || field === 'solution')} onChange={file => selectFile(field, file)} />)}
 
           {error && (
             <Notice tone="error" title="Lab could not be uploaded">{error}</Notice>
           )}
 
-          <Button type="submit" disabled={uncertain || retryBlocked}>{pending && <Spinner />}{pending ? 'Validating reference solution and saving lab…' : retryBlocked ? 'Runner busy — wait before retrying' : error ? 'Retry upload' : 'Upload lab'}</Button>
+          {problems.length > 0 && <p className="text-sm text-muted-foreground">Missing or needs attention: {problems.join(', ')}.</p>}
+          <Button type="submit" disabled={uncertain || retryBlocked || problems.length > 0}>{pending && <Spinner />}{pending ? 'Validating reference solution and saving lab…' : retryBlocked ? 'Runner busy — wait before retrying' : error ? 'Retry upload' : 'Upload lab'}</Button>
         </fieldset>
       </form>}
       {diagnostics && <UploadDiagnostics value={diagnostics} />}

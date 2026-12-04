@@ -1,4 +1,5 @@
 import { ThemePreviewSwitcher } from '@/components/dev/ThemePreviewSwitcher'
+import { AccountAvatar } from '@/components/account-avatar'
 import { ControlTooltip } from '@/components/control-tooltip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { setThemeSettings, useThemeSettings, type Mode } from '@/lib/theme'
@@ -88,11 +89,11 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="gap-2 border-t px-3 py-3 group-data-[collapsible=icon]:px-1">
         {/* TEMPORARY: remove after choosing a theme */}
-        {import.meta.env.DEV && <ThemePreviewSwitcher />}
+        <ThemePreviewSwitcher />
         <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
           <ControlTooltip disabled={state !== 'collapsed' || isMobile} side="right" label={`${name} · ${profile?.role === 'teacher' ? 'Teacher' : 'Student'} account`}>
             <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 w-full justify-start gap-2 rounded-lg px-0" aria-label="Account menu" />}>
-              <span className="flex size-10 shrink-0 items-center justify-center"><span className="flex size-9 items-center justify-center rounded-full border bg-card text-xs font-medium" aria-hidden="true">{initials}</span></span>
+              <span className="flex size-10 shrink-0 items-center justify-center"><AccountAvatar key={profile?.id} url={profile?.avatar_url} initials={initials} /></span>
               <span className="min-w-0 flex-1 text-left group-data-[collapsible=icon]:hidden"><span className="block truncate text-sm">{name}</span><span className="block text-xs font-normal text-muted-foreground">{profile?.role === 'teacher' ? 'Teacher Account' : 'Student Account'}</span></span>
               <WorkspaceIcon name="arrow" className={`mr-1 size-5 transition-transform duration-200 ease-out motion-reduce:transition-none group-data-[collapsible=icon]:hidden ${accountMenuOpen ? "-rotate-90" : "rotate-90"}`} />
             </DropdownMenuTrigger>

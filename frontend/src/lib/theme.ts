@@ -4,7 +4,7 @@ export type Palette = keyof typeof themes
 export type Mode = 'light' | 'dark' | 'system'
 const key = 'seekhein:theme'
 const system = window.matchMedia('(prefers-color-scheme: dark)')
-let settings = { theme: (document.documentElement.dataset.theme || 'teal') as Palette, mode: (document.documentElement.dataset.mode || 'system') as Mode }
+let settings = { theme: (document.documentElement.dataset.theme || 'paper') as Palette, mode: (document.documentElement.dataset.mode || 'system') as Mode }
 const listeners = new Set<() => void>()
 export function resolvedMode() { return settings.mode === 'system' ? system.matches ? 'dark' : 'light' : settings.mode }
 export function getThemeSettings() { return settings }
@@ -26,7 +26,7 @@ window.addEventListener('storage', event => {
   try {
     const raw = localStorage.getItem(key)
     const saved = raw === 'light' || raw === 'dark' ? { mode: raw } : JSON.parse(raw || '{}')
-    settings = { theme: Object.hasOwn(themes, saved?.theme) ? saved.theme : 'teal', mode: ['light', 'dark', 'system'].includes(saved?.mode) ? saved.mode : 'system' }
+    settings = { theme: Object.hasOwn(themes, saved?.theme) ? saved.theme : 'paper', mode: ['light', 'dark', 'system'].includes(saved?.mode) ? saved.mode : 'system' }
     apply()
   } catch { /* Ignore malformed external writes. */ }
 })

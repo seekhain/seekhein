@@ -1,6 +1,6 @@
 // Runs before CSS/application startup to avoid a light/default-theme flash.
 (() => {
-  let theme = 'teal', mode = 'system';
+  let theme = 'paper', mode = 'system';
   try {
     const raw = localStorage.getItem('seekhein:theme');
     const saved = raw === 'light' || raw === 'dark' ? { mode: raw } : JSON.parse(raw || '{}');

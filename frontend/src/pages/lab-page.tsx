@@ -10,7 +10,7 @@ import { configureEditorThemes, editorThemeName } from "@/lib/editor-theme"
 import { WorkspaceIcon } from "@/components/workspace-icon"
 import { LabRules } from "@/components/lab-rules"
 import { ResizableSplit } from "@/components/ui/resizable"
-import { Link, useOutletContext } from "react-router"
+import { useOutletContext } from "react-router"
 import type { OnMount } from "@monaco-editor/react"
 import { installIntegrityGuard, labDetail } from "@/lib/integrity"
 import { createTelemetry } from "@/lib/telemetry"
@@ -39,14 +39,14 @@ export function LabPage() {
   const { profile } = useAuth();
 
   if (profile?.role === 'teacher' && params.get('view') !== 'preview') {
-    return <TeacherLabOverview key={`${profile.id}:${id}`} id={id} courseId={courseId} labPath={labPath} />
+    return <TeacherLabOverview key={`${profile.id}:${id}`} id={id} labPath={labPath} />
   }
   return (
-    <LabWorkspace key={`${profile!.id}:${profile!.role}:${id}`} id={id} userId={profile!.id} labPath={labPath} />
+    <LabWorkspace key={`${profile!.id}:${profile!.role}:${id}`} id={id} userId={profile!.id} />
   );
 }
 
-function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; labPath: string }) {
+function LabWorkspace({ id, userId }: { id: string; userId: string }) {
   useTheme(); useThemeSettings();
   const { profile } = useAuth();
   const student = profile?.role === 'student';
@@ -257,7 +257,6 @@ function LabWorkspace({ id, userId, labPath }: { id: string; userId: string; lab
 
   const workspace = (
     <section className="flex min-h-full flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
-      {!student && <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3"><div><p className="font-medium">Teacher preview</p><p className="text-xs text-muted-foreground">Test the lab without submitting a student attempt. Changes here do not edit the published starter code.</p></div><Link className="text-sm font-medium underline" to={labPath}>Back to lab management</Link></header>}
       {storageError && <Notice tone="error" title="Draft is not saved on this device" className="shrink-0">{storageError}</Notice>}
       <ResizableSplit className="lg:flex-1" desktopOnly defaultSize={38} minFirst={220} minSecond={360} label="Resize instructions and workspace"
         first={<section className="flex h-full min-h-0 flex-col overflow-hidden bg-background">

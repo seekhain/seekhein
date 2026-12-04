@@ -9,7 +9,7 @@ import { Notice } from '@/components/ui/notice'
 import { ContentSkeleton } from '@/components/loading-state'
 import { EditSubmissionLimit } from '@/components/submission-limit'
 
-export function TeacherLabOverview({ id, courseId, labPath }: { id: string; courseId?: string; labPath: string }) {
+export function TeacherLabOverview({ id, labPath }: { id: string; labPath: string }) {
   const [lab, setLab] = useState<LabDetail | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -22,7 +22,6 @@ export function TeacherLabOverview({ id, courseId, labPath }: { id: string; cour
     return () => controller.abort()
   }, [id, attempt])
   return <section className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
-    <Link className="text-sm text-muted-foreground underline" to={courseId ? `/courses/${courseId}` : '/courses'}>Back to {courseId ? 'course' : 'courses'}</Link>
     {error ? <Notice tone="error" title="Lab could not be loaded" actions={<Button size="sm" variant="outline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Retry lab</Button>}>{error}</Notice> : !lab && <ContentSkeleton />}
     {lab && <>
       <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5"><div><p className="mb-2 text-sm text-muted-foreground">Lab management</p><h1 className="text-2xl font-semibold">{lab.title}</h1><p className="mt-2 text-sm text-muted-foreground">Review student work and manage how this lab is submitted.</p></div><div className="flex flex-wrap gap-2"><Link className={buttonVariants({ variant: 'outline' })} to={`${labPath}?view=preview`}>Preview &amp; test</Link><Link className={buttonVariants()} to={`/labs/${id}/report`}>Submissions &amp; reports</Link></div></header>
